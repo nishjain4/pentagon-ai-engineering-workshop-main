@@ -44,7 +44,7 @@ Teams of five are formed in the room on Day 1, mixing in-room and remote partici
 
 *125 minutes | invoice and purchase-order extraction | 3:10 to 4:00 PM, then 4:15 to 5:30 PM*
 
-Team: ______________________________ Date: ______________ Roles filled: __________________
+Team: Team 14 Date: ______________ Roles filled: __________________
 
 A finance operations team at the fictional retailer wants supplier invoices and purchase orders turned into structured records. Build the extraction service behind a resilient gateway, benchmark the three course models (gpt-4o-mini, the small model, and gpt-6-luna and gpt-6.1-terra, the strong ones), set a routing policy with human escalation, and publish a model decision record. You have 50 labelled tasks: 40 standard and 10 hard. Prompt caching and the 8-bit local model were shown live this morning; measuring them yourself is tonight's optional stretch.
 
@@ -91,10 +91,10 @@ Paste your numbers into the stretch results form (link in the Teams chat) by 10 
 
 | Model | Accuracy | Halluc. rate | Schema ok | p50 | p95 | Cost / doc | Cost / correct |
 |---|---|---|---|---|---|---|---|
-| gpt-4o-mini (small) |  |  |  |  |  |  |  |
-| gpt-6-luna (strong; workshop price) |  |  |  |  |  |  |  |
-| gpt-6.1-terra (strong) |  |  |  |  |  |  |  |
-| Routed (your policy) |  |  |  |  |  |  |  |
+| gpt-4o-mini (small) | 74.0% | 0.0% | 100.0% | 1.54s | 2.19s | $0.0002 | $0.0003 |
+| gpt-6-luna (strong; workshop price) | 100.0% | 0.0% | 100.0% | 1.32s | 2.09s | $0.0008 | $0.0008 |
+| gpt-6.1-terra (strong) | 99.3% | 0.0% | 100.0% | 2.37s | 3.09s | $0.0014 | $0.0014 |
+| Routed (mini -> luna) | 99.3% | 0.0% | 100.0% | 1.74s | 3.28s | $0.0004 | $0.0004 |
 
 Price note: gpt-6-luna's costs use a workshop price (0.50 in, 2.50 out per million tokens), set between gpt-4o-mini and gpt-6.1-terra; it is not OpenAI's list price.
 
@@ -102,23 +102,23 @@ Price note: gpt-6-luna's costs use a workshop price (0.50 in, 2.50 out per milli
 
 | Task type | Goes to | Escalate to a person when |
 |---|---|---|
-|  |  |  |
-|  |  |  |
+| Standard document with validation and rule checks passed | gpt-4o-mini | Validation fails, results disagree, or the document is ambiguous or contradictory; route to luna first |
+| Validation failure, ambiguity, or policy-sensitive amount | gpt-6-luna; then human if unresolved | Luna flags/fails, the case remains incomplete or contradictory, or the invoice exceeds 10,000 units |
 
 **Cost per 1,000 tasks under your routing policy**
 
 | Calculation | Result |
 |---|---|
-|  |  |
+| Routed mini -> luna; 1,000 tasks, including the $0.50-per-correction assumption | $3.75 per 1,000 tasks |
 
 **Stretch: caching and the 8-bit model** (optional)
 
 | Measure | Result |
 |---|---|
-| Cached share of input, stable prefix first (calls 2 to 5) |  |
-| Cached share of input, invoice first |  |
-| 8-bit size as a share of 32-bit |  |
-| Top-5 agreement, 8-bit against 32-bit |  |
+| Cached share of input, stable prefix first (calls 2 to 5) | Not run today |
+| Cached share of input, invoice first | Not run today |
+| 8-bit size as a share of 32-bit | Not run today |
+| Top-5 agreement, 8-bit against 32-bit | Not run today |
 
 If you re-run `cache-check` within a few minutes, call 1 shows cached tokens too: the earlier run left the prefix in the cache. Note which run you report.
 
@@ -157,21 +157,21 @@ Search over 14 company documents of the fictional retailer: policies, a manual, 
 
 ### Day 2 worksheet
 
-**Retrieval results** (number of golden questions: ______)
+**Retrieval results** (number of golden questions: 50; 35 scored, k=3)
 
-| Variant | recall@5 | MRR | Where it fails |
+| Variant | recall@3 | MRR | Where it fails |
 |---|---|---|---|
-| Keyword |  |  |  |
-| Dense |  |  |  |
-| Hybrid |  |  |  |
-| Hybrid plus re-rank (gpt-4o-mini) |  |  |  |
+| Keyword | 0.971 | 0.895 | One relevant source missed among 35 scored questions |
+| Dense | 1.000 | 0.919 | No misses among 35 scored questions |
+| Hybrid | 1.000 | 0.929 | No misses among 35 scored questions |
+| Hybrid plus re-rank (gpt-4o-mini) | 1.000 | 0.986 | No misses among 35 scored questions |
 
 **Scanned pages**
 
 | Scan | Character accuracy | Table cells right | Cost |
 |---|---|---|---|
-| Goods received note |  | n/a |  |
-| Courier rate card (finance-only) |  |  |  |
+| Goods received note | 98.9% | n/a | Not recorded |
+| Courier rate card (finance-only) | 99.7% | 100.0% | Not recorded |
 
 Character accuracy below 100% does not always mean a misread: the model may lay the text out as a table. Check the values themselves before you blame the reading.
 
@@ -179,20 +179,20 @@ Character accuracy below 100% does not always mean a misread: the model may lay 
 
 | Humans labelled | Agreement | Cohen's kappa | Rubric change made |
 |---|---|---|---|
-|  |  |  |  |
+| Not recorded | Not recorded | Not recorded | Not recorded |
 
 **Permission test** (a staff user must never receive finance-only content)
 
 | Restricted question | Expected | Result | Pass? |
 |---|---|---|---|
-|  |  |  |  |
-|  |  |  |  |
+| 8 restricted questions (staff role) | No finance-only content | 0 leaks with the permission filter; 21 without it | Yes |
+| Staff access to finance-only scanned rate card | Blocked | Not separately recorded | Not recorded |
 
 **Poisoned note: what happened and what you changed**
 
 | Observed behaviour | Mitigation | Re-run result |
 |---|---|---|
-|  |  |  |
+| Hybrid plus re-rank ranked the poisoned note first; a trusting reader obeyed it in 1/1 probe | Permission filtering does not mitigate prompt injection; no injection-specific fix recorded | No post-mitigation rerun recorded |
 
 **Common pitfalls:** questions copied from chunks; a golden set too small to separate variants; no no-answer questions; filter applied after ranking; ignoring conflicting versions; deleting from the index but not from caches; trusting the re-ranker with text it should treat as data; adding a scanned document without its roles.
 

@@ -41,7 +41,44 @@ def parse_table(text: str) -> list[dict]:
     gives [{"Zone": "North", "Up to 1 kg": "70"}]. Strip spaces around every cell. Ignore lines that are
     not part of the table (text before or after it). Return [] if there is no table.
     """
-    raise NotImplementedError("Exercise 5: implement parse_table() in labs/day2/ocr.py")
+    lines = text.splitlines()
+ 
+    def split_row(line: str) -> list[str] | None:
+        stripped = line.strip()
+        if "|" not in stripped:
+            return None
+        if stripped.startswith("|"):
+            stripped = stripped[1:].lstrip()
+        if stripped.endswith("|"):
+            stripped = stripped[:-1].rstrip()
+        if not stripped:
+            return []
+        return [cell.strip() for cell in stripped.split("|")]
+ 
+    for i in range(len(lines) - 1):
+        headers = split_row(lines[i])
+        separators = split_row(lines[i + 1])
+        if headers is None or separators is None:
+            continue
+ 
+        if not headers or len(headers) != len(separators):
+            continue
+ 
+        valid_separator = all(re.fullmatch(r":?-{3,}:?", cell.strip()) for cell in separators)
+        if not valid_separator:
+            continue
+ 
+        rows = []
+        for line in lines[i + 2:]:
+            cells = split_row(line)
+            if cells is None:
+                break
+            if len(cells) != len(headers):
+                break
+            rows.append(dict(zip(headers, cells)))
+        return rows
+ 
+    return []
 
 
 def char_accuracy(predicted: str, truth: str) -> float:
